@@ -1,0 +1,31 @@
+# SHINZY GENERATOR — konfigurasi Netlify.
+# Nggak ada build step dan nggak ada dependency: halaman statis di akar
+# folder, satu Function di netlify/functions. Nggak perlu token/API key.
+
+[build]
+  publish = "."
+  functions = "netlify/functions"
+
+[build.environment]
+  NODE_VERSION = "20"
+
+[functions]
+  node_bundler = "esbuild"
+
+# Halaman memanggil /api/shorten; Netlify meneruskannya ke Function.
+[[redirects]]
+  from = "/api/shorten"
+  to = "/.netlify/functions/shorten"
+  status = 200
+  force = true
+
+[[headers]]
+  for = "/api/*"
+  [headers.values]
+    Cache-Control = "no-store"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"

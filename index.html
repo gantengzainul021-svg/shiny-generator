@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SHINZY GENERATOR</title>
+<meta name="description" content="generator link kaum miskin">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+  :root{
+    --accent:#1450e6; --accent-deep:#0b35a8; --yellow:#ffd21f;
+    --bg:#eaf0ff; --surface:#ffffff; --field:#f2f6ff; --border:#c9d8fb;
+    --text:#0b1b3a; --dim:#5a6d94; --danger:#d92d20;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
+  header{background:linear-gradient(160deg,var(--accent) 0%,var(--accent-deep) 100%);padding:28px 16px 24px;text-align:center}
+  h1{margin:0;font-size:34px;line-height:1;font-weight:900;letter-spacing:-.02em;color:#fff}
+  h1 .dot{color:var(--yellow)}
+  .gen{margin:4px 0 0;font-size:14px;font-weight:800;letter-spacing:.32em;color:rgba(255,255,255,.92)}
+  .tag{display:inline-block;margin:12px 0 0;background:var(--yellow);color:#0b1b3a;border-radius:999px;padding:4px 14px;font-size:12px;font-weight:800}
+  main{max-width:576px;margin:0 auto;padding:0 12px 40px}
+  .card{background:var(--surface);border-radius:16px;padding:16px;margin-top:-12px;box-shadow:0 10px 25px rgba(11,53,168,.15)}
+  label,.lab{display:block;margin-bottom:6px;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--dim)}
+  label .opt{text-transform:none}
+  input,textarea{width:100%;border:2px solid var(--border);background:var(--field);border-radius:12px;padding:12px 14px;font-size:16px;color:var(--text);outline:none;font-family:inherit}
+  input:focus,textarea:focus{border-color:var(--accent)}
+  input::placeholder,textarea::placeholder{color:var(--dim)}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px}
+  .tabs{display:flex;background:var(--field);border-radius:12px;padding:4px;margin-top:16px}
+  .tabs button{flex:1;min-height:40px;border:0;border-radius:8px;background:transparent;font-size:14px;font-weight:800;color:var(--dim);cursor:pointer;font-family:inherit}
+  .tabs button[aria-selected="true"]{background:var(--accent);color:#fff}
+  .panel{margin-top:16px}
+  .panel[hidden]{display:none}
+  .panel > div + div{margin-top:12px}
+  textarea{resize:none}
+  .aliasrow{display:flex;align-items:center;border:2px solid var(--border);background:var(--field);border-radius:12px}
+  .aliasrow:focus-within{border-color:var(--accent)}
+  .aliasrow span{padding-left:14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;font-weight:700;color:var(--dim)}
+  .aliasrow input{border:0;background:transparent;padding-left:4px;min-width:0}
+  #preview{margin-top:8px;height:128px;width:100%;object-fit:cover;border-radius:12px;border:2px solid var(--border)}
+  #preview[hidden]{display:none}
+  .imgerr{margin:8px 0 0;font-size:12px;font-weight:600;color:var(--danger)}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chips button{min-height:36px;border-radius:999px;border:2px solid var(--border);background:var(--surface);padding:0 14px;font-size:14px;font-weight:700;color:var(--dim);cursor:pointer;font-family:inherit}
+  .chips button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent);color:#fff}
+  .switchrow{margin-top:16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .switchrow span{font-size:14px;font-weight:700}
+  .switch{width:56px;height:32px;flex:none;border:0;border-radius:999px;padding:4px;background:var(--border);cursor:pointer}
+  .switch i{display:block;width:24px;height:24px;border-radius:999px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .15s}
+  .switch[aria-checked="true"]{background:var(--accent)}
+  .switch[aria-checked="true"] i{transform:translateX(24px)}
+  #go{margin-top:16px;width:100%;min-height:56px;border:0;border-radius:16px;background:var(--accent);color:#fff;font-size:18px;font-weight:900;cursor:pointer;box-shadow:0 6px 14px rgba(20,80,230,.35);font-family:inherit}
+  #go:disabled{opacity:.6;cursor:default}
+  .error{margin:12px 0 0;background:rgba(217,45,32,.1);color:var(--danger);border-radius:12px;padding:10px 14px;font-size:14px;font-weight:600}
+  .result{margin-top:16px;border:2px solid var(--yellow);background:var(--field);border-radius:16px;padding:16px}
+  .result img{margin-bottom:12px;height:144px;width:100%;object-fit:cover;border-radius:12px}
+  .result .cap{margin:0;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--dim)}
+  .result a.short{display:block;margin-top:4px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:18px;font-weight:700;color:var(--accent);word-break:break-all}
+  .result .ttl{margin:8px 0 0;font-size:14px;font-weight:700}
+  .result .dsc{margin:2px 0 0;font-size:14px;color:var(--dim)}
+  .btns{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px}
+  .btns button,.btns a{min-height:44px;border-radius:12px;padding:0 16px;font-size:14px;font-weight:800;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+  .btns .copy{flex:1;border:0;background:var(--yellow);color:#0b1b3a;font-weight:900}
+  .btns .ghost{border:2px solid var(--border);background:transparent;color:var(--text)}
+  .history{margin-top:20px}
+  .history h2{margin:0 4px;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--dim)}
+  .history ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
+  .history li{display:flex;align-items:center;gap:8px;background:var(--surface);border-radius:16px;padding:12px 14px}
+  .history img{height:44px;width:44px;border-radius:8px;object-fit:cover;flex:none}
+  .history .mid{min-width:0;flex:1}
+  .history a.short{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;font-weight:700;color:var(--accent);text-decoration:none}
+  .history p{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;color:var(--dim)}
+  .history button{min-height:36px;flex:none;border:0;border-radius:8px;background:var(--field);padding:0 12px;font-size:12px;font-weight:800;color:var(--text);cursor:pointer;font-family:inherit}
+  .history button.del{background:transparent;color:var(--dim);font-size:16px;min-width:36px;padding:0}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <h1>SHINZY<span class="dot">.</span></h1>
+  <p class="gen">GENERATOR</p>
+  <p class="tag">generator link kaum miskin</p>
+</header>
+
+<main>
+  <section class="card">
+    <label for="url">Link tujuan</label>
+    <input id="url" type="url" inputmode="url" autocapitalize="off" autocorrect="off"
+      spellcheck="false" class="mono" placeholder="Tempel link panjangnya di sini…" maxlength="2000">
+
+    <div class="tabs" role="tablist" aria-label="Pengaturan">
+      <button type="button" role="tab" id="tab-basic" aria-selected="true">Basic</button>
+      <button type="button" role="tab" id="tab-content" aria-selected="false">Content</button>
+    </div>
+
+    <div class="panel" id="panel-basic">
+      <div>
+        <label for="alias">Nama pendek sendiri <span class="opt">(boleh kosong)</span></label>
+        <div class="aliasrow">
+          <span>is.gd/</span>
+          <input id="alias" autocapitalize="off" autocorrect="off" spellcheck="false"
+            class="mono" placeholder="shinzy-sunset" maxlength="40">
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" id="panel-content" hidden>
+      <div>
+        <label for="title">Judul</label>
+        <input id="title" placeholder="Judulnya…" maxlength="160">
+      </div>
+      <div>
+        <label for="desc">Deskripsi</label>
+        <textarea id="desc" rows="3" placeholder="Deskripsi singkatnya…" maxlength="500"></textarea>
+      </div>
+      <div>
+        <label for="image">Link gambar <span class="opt">(boleh kosong)</span></label>
+        <input id="image" type="url" inputmode="url" autocapitalize="off" autocorrect="off"
+          spellcheck="false" class="mono" placeholder="https://i.imgur.com/xxxx.jpg" maxlength="2000">
+        <img id="preview" alt="Preview gambar" hidden>
+        <p class="imgerr" id="imgerr" hidden>Gambarnya nggak kebaca — pakai link gambarnya langsung ya, mis. i.imgur.com/xxxx.jpg.</p>
+      </div>
+    </div>
+
+    <p class="lab" style="margin-top:16px">Dipendekkan di</p>
+    <div class="chips" id="services" role="group" aria-label="Pilihan layanan">
+      <button type="button" data-service="auto" aria-pressed="true">Otomatis</button>
+      <button type="button" data-service="isgd" aria-pressed="false">is.gd</button>
+      <button type="button" data-service="clck" aria-pressed="false">clck.ru</button>
+      <button type="button" data-service="spoo" aria-pressed="false">spoo.me</button>
+      <button type="button" data-service="tinyurl" aria-pressed="false">TinyURL</button>
+    </div>
+
+    <div class="switchrow">
+      <span id="unique-label">Hasil selalu beda</span>
+      <button type="button" class="switch" id="unique" role="switch" aria-checked="true" aria-labelledby="unique-label"><i></i></button>
+    </div>
+
+    <button type="button" id="go">Buat Link Pendek</button>
+    <p class="error" id="error" role="alert" hidden></p>
+    <div id="result"></div>
+  </section>
+
+  <section class="history" id="history" hidden>
+    <h2>Riwayat</h2>
+    <ul id="history-list"></ul>
+  </section>
+</main>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const els = {
+  url: $("url"), alias: $("alias"), title: $("title"), desc: $("desc"), image: $("image"),
+  preview: $("preview"), imgerr: $("imgerr"), unique: $("unique"), go: $("go"),
+  error: $("error"), result: $("result"), history: $("history"), list: $("history-list"),
+};
+let service = "auto";
+const HISTORY_KEY = "shinzy-generator-history";
+
+function showError(msg) {
+  els.error.textContent = msg || "";
+  els.error.hidden = !msg;
+}
+
+// Tab Basic / Content
+function setTab(name) {
+  for (const t of ["basic", "content"]) {
+    $("tab-" + t).setAttribute("aria-selected", String(t === name));
+    $("panel-" + t).hidden = t !== name;
+  }
+}
+$("tab-basic").addEventListener("click", () => setTab("basic"));
+$("tab-content").addEventListener("click", () => setTab("content"));
+
+// Pilihan layanan
+$("services").addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-service]");
+  if (!btn) return;
+  service = btn.dataset.service;
+  for (const b of $("services").querySelectorAll("button")) {
+    b.setAttribute("aria-pressed", String(b === btn));
+  }
+});
+
+// Saklar "Hasil selalu beda" (default aktif)
+els.unique.addEventListener("click", () => {
+  els.unique.setAttribute("aria-checked", String(els.unique.getAttribute("aria-checked") !== "true"));
+});
+
+els.alias.addEventListener("input", () => {
+  els.alias.value = els.alias.value.replace(/[^A-Za-z0-9_-]/g, "");
+});
+els.url.addEventListener("input", () => showError(""));
+els.url.addEventListener("keydown", (e) => { if (e.key === "Enter") submit(); });
+
+// Preview gambar dari link Imgur dll.
+function previewSrc(raw) {
+  let text = raw.trim();
+  if (!text || /\s/.test(text)) return "";
+  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(text)) text = "https://" + text;
+  try {
+    const u = new URL(text);
+    if (u.protocol !== "http:" && u.protocol !== "https:") return "";
+    if (!u.hostname.includes(".")) return "";
+    return u.toString();
+  } catch { return ""; }
+}
+els.image.addEventListener("input", () => {
+  showError("");
+  els.imgerr.hidden = true;
+  const src = previewSrc(els.image.value);
+  els.preview.hidden = !src;
+  if (src) els.preview.src = src;
+});
+els.preview.addEventListener("error", () => {
+  els.preview.hidden = true;
+  els.imgerr.hidden = false;
+});
+els.preview.addEventListener("load", () => { els.imgerr.hidden = true; });
+
+// Salin teks, dengan cadangan buat browser lama
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; }
+  catch {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch { ok = false; }
+    ta.remove();
+    return ok;
+  }
+}
+async function doCopy(btn, text) {
+  const before = btn.textContent;
+  if (await copyText(text)) {
+    btn.textContent = "Kesalin ✓";
+    setTimeout(() => { btn.textContent = before; }, 1800);
+  } else {
+    showError("Nggak bisa nyalin otomatis — tekan lama link-nya terus pilih Salin ya.");
+  }
+}
+const stripProto = (u) => u.replace(/^https?:\/\//, "");
+const captionOf = (l) => [l.title, l.description, l.shortUrl, l.imageUrl].filter(Boolean).join("\n");
+
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text != null) n.textContent = text;
+  return n;
+}
+function shortAnchor(url) {
+  const a = el("a", "short", stripProto(url));
+  a.href = url; a.target = "_blank"; a.rel = "noreferrer";
+  return a;
+}
+
+// Riwayat disimpan di browser ini saja (localStorage), bukan di server.
+function loadHistory() {
+  try { return JSON.parse(localStorage.getItem(HISTORY_KEY)) || []; }
+  catch { return []; }
+}
+function saveHistory(items) {
+  try { localStorage.setItem(HISTORY_KEY, JSON.stringify(items.slice(0, 50))); } catch {}
+}
+function renderHistory() {
+  const items = loadHistory();
+  els.history.hidden = items.length === 0;
+  els.list.replaceChildren();
+  items.forEach((link, i) => {
+    const li = el("li");
+    if (link.imageUrl) {
+      const a = el("a");
+      a.href = link.imageUrl; a.target = "_blank"; a.rel = "noreferrer";
+      const img = el("img");
+      img.src = link.imageUrl; img.alt = ""; img.loading = "lazy";
+      img.addEventListener("error", () => a.remove());
+      a.appendChild(img); li.appendChild(a);
+    }
+    const mid = el("div", "mid");
+    mid.append(shortAnchor(link.shortUrl), el("p", "", link.title || stripProto(link.originalUrl)));
+    const copy = el("button", "", "Salin");
+    copy.type = "button";
+    copy.addEventListener("click", () => doCopy(copy, link.shortUrl));
+    const del = el("button", "del", "×");
+    del.type = "button";
+    del.setAttribute("aria-label", "Hapus " + link.shortUrl + " dari riwayat");
+    del.addEventListener("click", () => {
+      const items2 = loadHistory(); items2.splice(i, 1);
+      saveHistory(items2); renderHistory();
+    });
+    li.append(mid, copy, del);
+    els.list.appendChild(li);
+  });
+}
+
+function renderResult(link) {
+  const box = el("div", "result");
+  if (link.imageUrl) {
+    const img = el("img");
+    img.src = link.imageUrl; img.alt = link.title || "Gambar link";
+    img.addEventListener("error", () => img.remove());
+    box.appendChild(img);
+  }
+  box.append(el("p", "cap", "Jadi! · " + link.service), shortAnchor(link.shortUrl));
+  if (link.title) box.appendChild(el("p", "ttl", link.title));
+  if (link.description) box.appendChild(el("p", "dsc", link.description));
+  const btns = el("div", "btns");
+  const copy = el("button", "copy", "Salin");
+  copy.type = "button";
+  copy.addEventListener("click", () => doCopy(copy, link.shortUrl));
+  const open = el("a", "ghost", "Buka ↗");
+  open.href = link.shortUrl; open.target = "_blank"; open.rel = "noreferrer";
+  btns.append(copy, open);
+  if (link.title || link.description || link.imageUrl) {
+    const cap = el("button", "ghost", "Salin caption");
+    cap.type = "button";
+    cap.addEventListener("click", () => doCopy(cap, captionOf(link)));
+    btns.appendChild(cap);
+  }
+  box.appendChild(btns);
+  els.result.replaceChildren(box);
+}
+
+// Kirim ke Netlify Function — shortener ditelepon dari server, bukan dari HP.
+async function submit() {
+  const url = els.url.value.trim();
+  if (!url) { showError("Tempel dulu link-nya, beb."); return; }
+  if (els.image.value.trim() && !previewSrc(els.image.value)) {
+    showError("Link gambarnya belum bener, beb. Tempel alamat gambarnya langsung ya.");
+    return;
+  }
+  showError("");
+  els.go.disabled = true;
+  els.go.textContent = "Lagi dibuat…";
+  try {
+    const res = await fetch("/api/shorten", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        url,
+        service,
+        unique: els.unique.getAttribute("aria-checked") === "true",
+        alias: els.alias.value.trim(),
+        title: els.title.value.trim(),
+        description: els.desc.value.trim(),
+        imageUrl: els.image.value.trim(),
+        // Hasil lama di browser ini, biar server nggak ngasih yang sama.
+        seen: loadHistory().map((l) => l.shortUrl),
+      }),
+    });
+    const data = await res.json().catch(() => null);
+    if (!data) throw new Error("jawaban server nggak kebaca");
+    if (data.ok && data.link) {
+      renderResult(data.link);
+      const items = loadHistory().filter((l) => l.shortUrl !== data.link.shortUrl);
+      items.unshift(data.link);
+      saveHistory(items); renderHistory();
+    } else {
+      els.result.replaceChildren();
+      showError(data.error || "Belum berhasil, beb. Pencet lagi ya.");
+    }
+  } catch {
+    showError("Servernya lagi nggak nyambung, beb. Pencet lagi sebentar lagi ya.");
+  } finally {
+    els.go.disabled = false;
+    els.go.textContent = "Buat Link Pendek";
+  }
+}
+els.go.addEventListener("click", submit);
+renderHistory();
+</script>
+</body>
+</html>
