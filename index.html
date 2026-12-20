@@ -40,6 +40,8 @@
   .aliasrow input{border:0;background:transparent;padding-left:4px;min-width:0}
   #preview{margin-top:8px;height:128px;width:100%;object-fit:cover;border-radius:12px;border:2px solid var(--border)}
   #preview[hidden]{display:none}
+  #videopreview{margin-top:8px;height:128px;width:100%;object-fit:cover;border-radius:12px;border:2px solid var(--border);background:#071d63}
+  #videopreview[hidden]{display:none}
   .imgerr{margin:8px 0 0;font-size:12px;font-weight:600;color:var(--danger)}
   .hint{margin:8px 0 0;font-size:12px;line-height:1.5;color:var(--dim)}
   .result .note{margin:10px 0 0;font-size:12px;line-height:1.5;color:var(--dim)}
@@ -124,11 +126,22 @@
         <p class="imgerr" id="imgerr" hidden>Gambarnya nggak kebaca — pakai link gambarnya langsung ya, mis. i.imgur.com/xxxx.jpg.</p>
       </div>
       <div>
+        <label for="video">Link video background <span class="opt">(boleh kosong)</span></label>
+        <input id="video" type="url" inputmode="url" autocapitalize="off" autocorrect="off"
+          spellcheck="false" class="mono" placeholder="https://…/latar.mp4" maxlength="2000">
+        <video id="videopreview" muted loop playsinline autoplay hidden></video>
+        <p class="imgerr" id="viderr" hidden>Videonya nggak kebaca — pakai file MP4/WebM langsung yang publik ya, bukan link halaman YouTube/TikTok/Drive.</p>
+        <p class="hint">File MP4/WebM publik, diputar tanpa suara dan berulang sebagai latar
+        halaman preview, di bawah lapisan gelap biar kartunya tetap kebaca. Kartu Facebook-nya
+        tetap gambar di atas — video cuma hidup di halaman preview-nya. Kosongin aja kalau
+        mau gradien biru seperti biasa.</p>
+      </div>
+      <div>
         <div class="switchrow" style="margin-top:4px">
           <span id="pv-label">Preview gambar buat Facebook</span>
           <button type="button" class="switch" id="pv" role="switch" aria-checked="true" aria-labelledby="pv-label"><i></i></button>
         </div>
-        <p class="hint">Jalan kalau link gambar diisi. Generator bikin halaman preview di situs ini,
+        <p class="hint">Jalan kalau link gambar dan/atau video background diisi. Generator bikin halaman preview di situs ini,
         lalu halaman itu yang dipendekkan — jadi Facebook nampilin gambar + judulnya sebagai kartu.
         Yang ngeklik lihat halaman preview dulu: domain tujuan tampil jelas, terus tekan
         <b>Lanjut</b>. Matiin saklar ini kalau mau short link-nya redirect langsung kayak sebelumnya.</p>
@@ -165,6 +178,7 @@
 const $ = (id) => document.getElementById(id);
 const els = {
   url: $("url"), alias: $("alias"), title: $("title"), desc: $("desc"), image: $("image"),
+  video: $("video"), videopreview: $("videopreview"), viderr: $("viderr"),
   preview: $("preview"), imgerr: $("imgerr"), unique: $("unique"), pv: $("pv"), go: $("go"),
   error: $("error"), result: $("result"), history: $("history"), list: $("history-list"),
 };
@@ -233,6 +247,29 @@ els.preview.addEventListener("error", () => {
   els.imgerr.hidden = false;
 });
 els.preview.addEventListener("load", () => { els.imgerr.hidden = true; });
+
+// Video latar: cuma file .mp4/.webm langsung. Link halaman (YouTube dll.)
+// ditolak di sini juga, biar nggak usah nunggu server.
+function videoSrc(raw) {
+  const src = previewSrc(raw);
+  if (!src) return "";
+  try { return /\.(mp4|webm)$/i.test(new URL(src).pathname) ? src : ""; }
+  catch { return ""; }
+}
+els.video.addEventListener("input", () => {
+  showError("");
+  els.viderr.hidden = true;
+  const src = videoSrc(els.video.value);
+  els.videopreview.hidden = !src;
+  if (src) { els.videopreview.src = src; els.videopreview.play().catch(() => {}); }
+  else { els.videopreview.removeAttribute("src"); els.videopreview.load(); }
+});
+els.videopreview.addEventListener("error", () => {
+  if (!els.video.value.trim()) return;
+  els.videopreview.hidden = true;
+  els.viderr.hidden = false;
+});
+els.videopreview.addEventListener("canplay", () => { els.viderr.hidden = true; });
 
 // Salin teks, dengan cadangan buat browser lama
 async function copyText(text) {
@@ -329,6 +366,10 @@ function renderResult(link) {
       "🖼 Preview gambar aktif — posting short link ini, Facebook nampilin gambarnya. " +
       "Kalau Facebook nolak layanan pemendeknya, salin link preview-nya dan posting itu langsung."));
   }
+  if (link.previewUrl && link.videoUrl) {
+    box.appendChild(el("p", "note",
+      "🎬 Background video aktif di halaman preview-nya — kartu Facebook tetap gambarnya."));
+  }
   const btns = el("div", "btns");
   const copy = el("button", "copy", "Salin");
   copy.type = "button";
@@ -362,6 +403,10 @@ async function submit() {
     showError("Link gambarnya belum bener, beb. Tempel alamat gambarnya langsung ya.");
     return;
   }
+  if (els.video.value.trim() && !videoSrc(els.video.value)) {
+    showError("Link video background-nya harus file MP4/WebM langsung ya, beb — bukan link halaman YouTube/TikTok/Drive.");
+    return;
+  }
   showError("");
   els.go.disabled = true;
   els.go.textContent = "Lagi dibuat…";
@@ -377,6 +422,7 @@ async function submit() {
         title: els.title.value.trim(),
         description: els.desc.value.trim(),
         imageUrl: els.image.value.trim(),
+        videoUrl: els.video.value.trim(),
         preview: els.pv.getAttribute("aria-checked") === "true",
         // Hasil lama di browser ini, biar server nggak ngasih yang sama.
         seen: loadHistory().map((l) => l.shortUrl),

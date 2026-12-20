@@ -202,14 +202,26 @@ exports.handler = async (event) => {
     }
     imageUrl = parsedImage.url;
   }
+  // Video latar opsional: cuma file MP4/WebM langsung yang diterima.
+  // Link halaman YouTube/TikTok/Drive bukan file video, jadi browser
+  // nggak bisa memutarnya sebagai latar — tolak di sini dengan jelas.
+  let videoUrl = "";
+  if (str(args.videoUrl, 2000)) {
+    const parsedVideo = parseUrl(str(args.videoUrl, 2000));
+    if (parsedVideo.error || !/\.(mp4|webm)$/i.test(new URL(parsedVideo.url || "https://x.co/").pathname)) {
+      return fail("Link video background-nya harus file MP4/WebM langsung yang publik, beb, mis. https://…/latar.mp4 — bukan link halaman YouTube/TikTok/Drive.");
+    }
+    videoUrl = parsedVideo.url;
+  }
 
-  // Preview gambar: bangun alamat halaman /p di situs ini, lalu alamat
-  // itulah yang dipendekkan. Tanpa gambar, saklarnya nggak berpengaruh
-  // dan short link tetap redirect langsung seperti sebelumnya.
+  // Preview: bangun alamat halaman /p di situs ini, lalu alamat itulah
+  // yang dipendekkan. Jalan kalau gambar dan/atau video latar diisi;
+  // tanpa dua-duanya saklarnya nggak berpengaruh dan short link tetap
+  // redirect langsung seperti sebelumnya.
   let previewUrl = "";
-  if (args.preview === true && imageUrl) {
+  if (args.preview === true && (imageUrl || videoUrl)) {
     const berkredensial = (x) => { const v = new URL(x); return v.username || v.password; };
-    if (berkredensial(url) || berkredensial(imageUrl)) {
+    if (berkredensial(url) || (imageUrl && berkredensial(imageUrl)) || (videoUrl && berkredensial(videoUrl))) {
       return fail("Link-nya ada nama pengguna di depannya (sebelum tanda @), beb — itu menyamarkan alamat aslinya, jadi nggak bisa dibikinkan preview. Tempel alamat polosnya ya.");
     }
     const origin = originOf(event);
@@ -219,10 +231,11 @@ exports.handler = async (event) => {
     const params = new URLSearchParams({ u: url });
     if (title) params.set("t", title);
     if (description) params.set("d", description);
-    params.set("i", imageUrl);
+    if (imageUrl) params.set("i", imageUrl);
+    if (videoUrl) params.set("v", videoUrl);
     previewUrl = `${origin}/p?${params}`;
     if (previewUrl.length > 2000) {
-      return fail("Alamat preview-nya kepanjangan buat dipendekkan, beb. Pendekkan deskripsinya, atau pakai link tujuan/gambar yang lebih ringkas ya.");
+      return fail("Alamat preview-nya kepanjangan buat dipendekkan, beb. Pendekkan deskripsinya, atau pakai link tujuan/gambar/video yang lebih ringkas ya.");
     }
   }
   const shortenTarget = previewUrl || url;
@@ -274,6 +287,7 @@ exports.handler = async (event) => {
             title,
             description,
             imageUrl,
+            videoUrl,
             previewUrl,
             createdAt: new Date().toISOString(),
           },

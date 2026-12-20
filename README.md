@@ -19,7 +19,7 @@ netlify/functions/shorten.js
                             memanggil shortener dari server, fallback otomatis
 netlify/functions/preview.js
                             Halaman preview /p: tag Open Graph buat Facebook,
-                            domain tujuan tampil jelas, tombol Lanjut
+                            domain tujuan tampil jelas, tombol Continue
 .gitignore
 README.md
 ```
@@ -83,11 +83,13 @@ halaman lain sendiri dari dalam aplikasi. Kalau sampai situ:
    Open Graph di halaman preview, dan menampilkan gambar + judulnya.
 
 Yang mengeklik **nggak dilempar diam-diam**: dia melihat halaman preview dulu
-— gambar, judul, deskripsi, dan domain tujuan yang tertulis jelas (domainnya
-juga muncul di depan deskripsi kartu Facebook) — lalu menekan tombol **Lanjut
-ke …** sendiri. Isi halaman ini sama persis buat crawler dan manusia, nggak
-ada redirect otomatis atau deteksi bot. Itu disengaja: halaman yang menipu
-crawler gampang kena flag spam, dan orang berhak tahu mau ke mana.
+— kartu bergambar besar di atas gradien biru, dengan judul, deskripsi, dan
+domain tujuan yang tertulis jelas (domainnya juga muncul di depan deskripsi
+kartu Facebook) — lalu menekan tombol **Continue to …** sendiri. Isi halaman
+ini sama persis buat crawler dan manusia, nggak ada redirect otomatis,
+deteksi bot, atau tombol play palsu yang bikin dia kelihatan seperti
+pemutar video. Itu disengaja: halaman yang menipu crawler gampang kena flag
+spam, dan orang berhak tahu mau ke mana.
 
 Catatan praktis:
 
@@ -102,13 +104,36 @@ Catatan praktis:
   menyimpan cache per alamat. Buka
   https://developers.facebook.com/tools/debug/ , tempel link preview-nya,
   tekan **Scrape Again**.
-- Saklar preview dimatikan (atau gambar dikosongkan) = perilaku lama: short
+- Saklar preview dimatikan (atau gambar dan video sama-sama dikosongkan) = perilaku lama: short
   link redirect langsung ke tujuan, dan Facebook membaca preview dari
   halaman tujuan itu sendiri.
 - Halaman preview nggak menyimpan apa pun di server — judul, deskripsi,
   gambar, dan tujuannya ikut di alamatnya sendiri. Jadi nggak perlu database
   atau token, tapi alamat preview yang sangat panjang (deskripsi 500 huruf +
   link tujuan raksasa) akan ditolak dengan pesan jelas, bukan jadi link rusak.
+
+### Background video (opsional)
+
+Di tab Content ada kolom **Link video background**. Isi dengan **file
+MP4/WebM langsung yang publik**, mis. `https://…/latar.mp4`, dan halaman
+preview-nya memakai video itu sebagai latar: diputar otomatis tanpa suara,
+berulang, dan ditimpa lapisan gelap supaya kartunya tetap kebaca jelas.
+Kolomnya dikosongkan, tampilannya balik ke gradien biru seperti biasa.
+
+- **Harus file langsung.** Link halaman YouTube, TikTok, atau Google Drive
+  ditolak, karena browser nggak bisa memutar halaman sebagai latar. Generator
+  dan server sama-sama cuma menerima alamat http/https yang path-nya berakhir
+  `.mp4` atau `.webm` (query di belakangnya boleh).
+- **Kartu Facebook tetap gambar.** Open Graph nggak berubah: gambar preview
+  tetap yang tampil di Facebook, dan gambar yang sama jadi latar cadangan
+  kalau videonya gagal dimuat atau pengunjung mematikan gerakan di sistemnya.
+- **Videonya murni dekorasi.** Nggak ada kontrol, tombol play, atau suara, dan
+  dia nggak bisa diklik. Label preview, domain tujuan, dan tombol
+  **Continue** tetap di tempat yang sama, dan nggak ada redirect otomatis.
+- **Jaga ukurannya kecil.** Klip pendek 5–15 detik, 720p, di bawah sekitar
+  5 MB sudah cukup — latar yang berat cuma bikin halaman lambat dan boros
+  kuota orang. Pastikan filenya bisa dibuka tanpa login dan nggak kena
+  proteksi hotlink, sama seperti gambar.
 
 ## Memperbarui situs yang sudah jalan
 
@@ -131,6 +156,10 @@ buat memastikan halaman `/p`-nya kebuka.
   kalau di sana gambarnya tampil, masalahnya di sisi Facebook (cache atau
   shortener-nya dicurigai). Coba **Salin link preview**, lalu Scrape Again
   di Sharing Debugger seperti di atas.
+- **Background videonya nggak jalan** — cek preview kecil di bawah kolomnya
+  waktu kamu menempel link-nya. Kalau di sana nggak bergerak, biasanya
+  filenya bukan MP4/WebM langsung, butuh login, atau kena proteksi hotlink.
+  Halamannya sendiri tetap aman: latarnya jatuh balik ke gambar preview.
 - **Halaman `/p` 404** — folder `netlify/functions` atau `netlify.toml`
   versi baru belum ikut terunggah. Unggah ulang isi foldernya utuh.
 - **Link ditolak sebagai belum lengkap** — memang disengaja: alamat seperti
