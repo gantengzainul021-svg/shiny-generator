@@ -41,6 +41,8 @@
   #preview{margin-top:8px;height:128px;width:100%;object-fit:cover;border-radius:12px;border:2px solid var(--border)}
   #preview[hidden]{display:none}
   .imgerr{margin:8px 0 0;font-size:12px;font-weight:600;color:var(--danger)}
+  .hint{margin:8px 0 0;font-size:12px;line-height:1.5;color:var(--dim)}
+  .result .note{margin:10px 0 0;font-size:12px;line-height:1.5;color:var(--dim)}
   .chips{display:flex;flex-wrap:wrap;gap:6px}
   .chips button{min-height:36px;border-radius:999px;border:2px solid var(--border);background:var(--surface);padding:0 14px;font-size:14px;font-weight:700;color:var(--dim);cursor:pointer;font-family:inherit}
   .chips button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent);color:#fff}
@@ -121,6 +123,16 @@
         <img id="preview" alt="Preview gambar" hidden>
         <p class="imgerr" id="imgerr" hidden>Gambarnya nggak kebaca — pakai link gambarnya langsung ya, mis. i.imgur.com/xxxx.jpg.</p>
       </div>
+      <div>
+        <div class="switchrow" style="margin-top:4px">
+          <span id="pv-label">Preview gambar buat Facebook</span>
+          <button type="button" class="switch" id="pv" role="switch" aria-checked="true" aria-labelledby="pv-label"><i></i></button>
+        </div>
+        <p class="hint">Jalan kalau link gambar diisi. Generator bikin halaman preview di situs ini,
+        lalu halaman itu yang dipendekkan — jadi Facebook nampilin gambar + judulnya sebagai kartu.
+        Yang ngeklik lihat halaman preview dulu: domain tujuan tampil jelas, terus tekan
+        <b>Lanjut</b>. Matiin saklar ini kalau mau short link-nya redirect langsung kayak sebelumnya.</p>
+      </div>
     </div>
 
     <p class="lab" style="margin-top:16px">Dipendekkan di</p>
@@ -153,7 +165,7 @@
 const $ = (id) => document.getElementById(id);
 const els = {
   url: $("url"), alias: $("alias"), title: $("title"), desc: $("desc"), image: $("image"),
-  preview: $("preview"), imgerr: $("imgerr"), unique: $("unique"), go: $("go"),
+  preview: $("preview"), imgerr: $("imgerr"), unique: $("unique"), pv: $("pv"), go: $("go"),
   error: $("error"), result: $("result"), history: $("history"), list: $("history-list"),
 };
 let service = "auto";
@@ -184,10 +196,12 @@ $("services").addEventListener("click", (e) => {
   }
 });
 
-// Saklar "Hasil selalu beda" (default aktif)
-els.unique.addEventListener("click", () => {
-  els.unique.setAttribute("aria-checked", String(els.unique.getAttribute("aria-checked") !== "true"));
-});
+// Saklar "Hasil selalu beda" dan "Preview gambar" (dua-duanya default aktif)
+for (const sw of [els.unique, els.pv]) {
+  sw.addEventListener("click", () => {
+    sw.setAttribute("aria-checked", String(sw.getAttribute("aria-checked") !== "true"));
+  });
+}
 
 els.alias.addEventListener("input", () => {
   els.alias.value = els.alias.value.replace(/[^A-Za-z0-9_-]/g, "");
@@ -244,7 +258,8 @@ async function doCopy(btn, text) {
   }
 }
 const stripProto = (u) => u.replace(/^https?:\/\//, "");
-const captionOf = (l) => [l.title, l.description, l.shortUrl, l.imageUrl].filter(Boolean).join("\n");
+const captionOf = (l) =>
+  [l.title, l.description, l.shortUrl, l.previewUrl ? "" : l.imageUrl].filter(Boolean).join("\n");
 
 function el(tag, cls, text) {
   const n = document.createElement(tag);
@@ -281,7 +296,8 @@ function renderHistory() {
       a.appendChild(img); li.appendChild(a);
     }
     const mid = el("div", "mid");
-    mid.append(shortAnchor(link.shortUrl), el("p", "", link.title || stripProto(link.originalUrl)));
+    mid.append(shortAnchor(link.shortUrl),
+      el("p", "", (link.previewUrl ? "🖼 " : "") + (link.title || stripProto(link.originalUrl))));
     const copy = el("button", "", "Salin");
     copy.type = "button";
     copy.addEventListener("click", () => doCopy(copy, link.shortUrl));
@@ -308,6 +324,11 @@ function renderResult(link) {
   box.append(el("p", "cap", "Jadi! · " + link.service), shortAnchor(link.shortUrl));
   if (link.title) box.appendChild(el("p", "ttl", link.title));
   if (link.description) box.appendChild(el("p", "dsc", link.description));
+  if (link.previewUrl) {
+    box.appendChild(el("p", "note",
+      "🖼 Preview gambar aktif — posting short link ini, Facebook nampilin gambarnya. " +
+      "Kalau Facebook nolak layanan pemendeknya, salin link preview-nya dan posting itu langsung."));
+  }
   const btns = el("div", "btns");
   const copy = el("button", "copy", "Salin");
   copy.type = "button";
@@ -315,6 +336,14 @@ function renderResult(link) {
   const open = el("a", "ghost", "Buka ↗");
   open.href = link.shortUrl; open.target = "_blank"; open.rel = "noreferrer";
   btns.append(copy, open);
+  if (link.previewUrl) {
+    const lihat = el("a", "ghost", "Lihat preview");
+    lihat.href = link.previewUrl; lihat.target = "_blank"; lihat.rel = "noreferrer";
+    const salinPv = el("button", "ghost", "Salin link preview");
+    salinPv.type = "button";
+    salinPv.addEventListener("click", () => doCopy(salinPv, link.previewUrl));
+    btns.append(lihat, salinPv);
+  }
   if (link.title || link.description || link.imageUrl) {
     const cap = el("button", "ghost", "Salin caption");
     cap.type = "button";
@@ -348,6 +377,7 @@ async function submit() {
         title: els.title.value.trim(),
         description: els.desc.value.trim(),
         imageUrl: els.image.value.trim(),
+        preview: els.pv.getAttribute("aria-checked") === "true",
         // Hasil lama di browser ini, biar server nggak ngasih yang sama.
         seen: loadHistory().map((l) => l.shortUrl),
       }),

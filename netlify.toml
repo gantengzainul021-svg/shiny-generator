@@ -1,6 +1,6 @@
 # SHINZY GENERATOR — konfigurasi Netlify.
 # Nggak ada build step dan nggak ada dependency: halaman statis di akar
-# folder, satu Function di netlify/functions. Nggak perlu token/API key.
+# folder, dua Function di netlify/functions. Nggak perlu token/API key.
 
 [build]
   publish = "."
@@ -16,6 +16,15 @@
 [[redirects]]
   from = "/api/shorten"
   to = "/.netlify/functions/shorten"
+  status = 200
+  force = true
+
+# Halaman preview gambar. Status 200 (rewrite, bukan redirect) supaya
+# Facebook membaca tag Open Graph di alamat /p ini juga; parameter
+# ?u=&t=&d=&i= diteruskan apa adanya ke Function-nya.
+[[redirects]]
+  from = "/p"
+  to = "/.netlify/functions/preview"
   status = 200
   force = true
 

@@ -4,17 +4,22 @@ Generator link kaum miskin. Tempel link, tekan **Buat Link Pendek**, hasil
 langsung tampil untuk disalin. Layanan: Otomatis, is.gd, clck.ru, spoo.me,
 TinyURL — semua gratis, tanpa akun/API key, redirect langsung ke tujuan.
 Saklar **Hasil selalu beda** aktif dari awal, jadi link yang sama dipendekkan
-berkali-kali hasilnya beda terus.
+berkali-kali hasilnya beda terus. Kalau tab Content diisi gambar, generator
+juga bisa membuat **halaman preview** di situs ini sendiri, jadi gambar dan
+judulnya tampil sebagai kartu waktu link-nya diposting ke Facebook.
 
 ## Isi paket
 
 ```
 index.html                  halaman generator (UI biru, tab Basic/Content)
 favicon.svg
-netlify.toml                konfigurasi Netlify + rute /api/shorten
+netlify.toml                konfigurasi Netlify + rute /api/shorten dan /p
 netlify/functions/shorten.js
                             Function server-side: validasi URL lengkap,
                             memanggil shortener dari server, fallback otomatis
+netlify/functions/preview.js
+                            Halaman preview /p: tag Open Graph buat Facebook,
+                            domain tujuan tampil jelas, tombol Lanjut
 .gitignore
 README.md
 ```
@@ -66,13 +71,53 @@ halaman lain sendiri dari dalam aplikasi. Kalau sampai situ:
    variables**), jangan pernah ditulis ke `netlify.toml`, kode, repo, atau
    chat. `.gitignore` di paket ini sudah menutup `.env` dan `.netlify`.
 
-## Catatan gambar di tab Content
+## Preview gambar buat Facebook
 
-Judul, deskripsi, dan link gambar (mis. Imgur) tampil sebagai preview di
-generator dan ikut tombol **Salin caption**. Short link-nya sendiri redirect
-langsung, jadi Facebook membaca preview dari halaman tujuan, bukan dari
-gambar custom itu. Biar gambarnya pasti tampil di Facebook, posting fotonya
-langsung lalu taruh short link di caption.
+1. Tempel link tujuan seperti biasa.
+2. Di tab **Content**, isi judul, deskripsi, dan **link gambar langsung**
+   (mis. `i.imgur.com/xxxx.jpg`, bukan halaman Imgur-nya). Saklar **Preview
+   gambar buat Facebook** sudah aktif dari awal.
+3. Tekan **Buat Link Pendek**. Generator membuat halaman preview di situs ini
+   (`/p?...`), lalu alamat itulah yang dipendekkan.
+4. Posting short link-nya. Facebook mengikuti redirect pemendek, membaca tag
+   Open Graph di halaman preview, dan menampilkan gambar + judulnya.
+
+Yang mengeklik **nggak dilempar diam-diam**: dia melihat halaman preview dulu
+— gambar, judul, deskripsi, dan domain tujuan yang tertulis jelas (domainnya
+juga muncul di depan deskripsi kartu Facebook) — lalu menekan tombol **Lanjut
+ke …** sendiri. Isi halaman ini sama persis buat crawler dan manusia, nggak
+ada redirect otomatis atau deteksi bot. Itu disengaja: halaman yang menipu
+crawler gampang kena flag spam, dan orang berhak tahu mau ke mana.
+
+Catatan praktis:
+
+- **Ukuran gambar** paling enak 1200×630, JPG/PNG, di bawah 8 MB, bisa dibuka
+  publik tanpa login. Gambar yang butuh login atau kena proteksi hotlink
+  nggak akan kebaca Facebook.
+- **Facebook nolak layanan pemendeknya?** Sebagian shortener gratis memang
+  sering dicurigai Facebook. Tombol **Salin link preview** di hasil memberi
+  alamat `/p` langsung dari domain Netlify-mu — posting itu saja, kartunya
+  tetap sama.
+- **Kartunya belum berubah padahal gambarnya sudah diganti?** Facebook
+  menyimpan cache per alamat. Buka
+  https://developers.facebook.com/tools/debug/ , tempel link preview-nya,
+  tekan **Scrape Again**.
+- Saklar preview dimatikan (atau gambar dikosongkan) = perilaku lama: short
+  link redirect langsung ke tujuan, dan Facebook membaca preview dari
+  halaman tujuan itu sendiri.
+- Halaman preview nggak menyimpan apa pun di server — judul, deskripsi,
+  gambar, dan tujuannya ikut di alamatnya sendiri. Jadi nggak perlu database
+  atau token, tapi alamat preview yang sangat panjang (deskripsi 500 huruf +
+  link tujuan raksasa) akan ditolak dengan pesan jelas, bukan jadi link rusak.
+
+## Memperbarui situs yang sudah jalan
+
+Sudah deploy dari GitHub? Ekstrak ZIP versi baru, buka repo-nya, **Add file →
+Upload files**, seret **isi foldernya** (termasuk folder `netlify`, karena
+`preview.js` ada di dalamnya), lalu **Commit changes**. File lama yang
+namanya sama akan ditimpa, dan Netlify deploy sendiri begitu commit masuk.
+Sesudah deploy selesai, buat satu link bergambar dan tekan **Lihat preview**
+buat memastikan halaman `/p`-nya kebuka.
 
 ## Kalau ada yang nggak jalan
 
@@ -82,5 +127,11 @@ langsung lalu taruh short link di caption.
   terunggah.
 - **Satu layanan menolak** — mode Otomatis lanjut sendiri ke layanan
   berikutnya; nggak perlu ganti-ganti manual.
+- **Gambar nggak muncul di Facebook** — cek dulu tombol **Lihat preview**:
+  kalau di sana gambarnya tampil, masalahnya di sisi Facebook (cache atau
+  shortener-nya dicurigai). Coba **Salin link preview**, lalu Scrape Again
+  di Sharing Debugger seperti di atas.
+- **Halaman `/p` 404** — folder `netlify/functions` atau `netlify.toml`
+  versi baru belum ikut terunggah. Unggah ulang isi foldernya utuh.
 - **Link ditolak sebagai belum lengkap** — memang disengaja: alamat seperti
   `www.ww` atau link yang kepotong nggak akan jadi short link rusak.

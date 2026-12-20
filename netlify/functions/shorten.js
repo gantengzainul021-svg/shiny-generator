@@ -10,6 +10,12 @@
 // acak baru tiap klik, clck.ru/TinyURL dikasih parameter unik di URL
 // tujuan (mereka nggak punya alias). Kalau hasil ternyata sama dengan
 // yang sudah pernah dibuat browser ini, server coba lagi token baru.
+//
+// Mode preview gambar: kalau saklarnya aktif dan link gambar diisi, yang
+// dipendekkan bukan tujuan langsung, melainkan halaman /p di situs ini
+// sendiri (lihat preview.js). Halaman itu membawa tag Open Graph, jadi
+// Facebook menampilkan gambarnya; pengunjung melihat domain tujuan
+// dengan jelas lalu menekan tombol Lanjut sendiri.
 
 const SERVICE_LABEL = {
   isgd: "is.gd",
@@ -155,6 +161,17 @@ function reply(statusCode, data) {
 const fail = (error, tried = []) => reply(200, { ok: false, link: null, error, tried });
 const str = (v, max) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
+/** Asal situs ini sendiri, dari request-nya (bukan alamat yang diketik mati). */
+function originOf(event) {
+  const h = event.headers || {};
+  const host = String(h.host || "").toLowerCase();
+  if (/^[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:\d{1,5})?$/.test(host)) {
+    const proto = String(h["x-forwarded-proto"] || "").split(",")[0].trim();
+    return `${proto === "http" ? "http" : "https"}://${host}`;
+  }
+  return String(process.env.URL || "").replace(/\/$/, "");
+}
+
 exports.handler = async (event) => {
   if (event.httpMethod !== "POST") return reply(405, { ok: false, error: "POST saja." });
   let args;
@@ -175,8 +192,8 @@ exports.handler = async (event) => {
     : "auto";
   const seen = new Set(Array.isArray(args.seen) ? args.seen.filter((s) => typeof s === "string") : []);
 
-  // Link gambar (Imgur dll) cuma ikut di hasil & caption — short link-nya
-  // sendiri tetap redirect langsung ke tujuan.
+  const title = str(args.title, 160);
+  const description = str(args.description, 500);
   let imageUrl = "";
   if (str(args.imageUrl, 2000)) {
     const parsedImage = parseUrl(str(args.imageUrl, 2000));
@@ -185,6 +202,30 @@ exports.handler = async (event) => {
     }
     imageUrl = parsedImage.url;
   }
+
+  // Preview gambar: bangun alamat halaman /p di situs ini, lalu alamat
+  // itulah yang dipendekkan. Tanpa gambar, saklarnya nggak berpengaruh
+  // dan short link tetap redirect langsung seperti sebelumnya.
+  let previewUrl = "";
+  if (args.preview === true && imageUrl) {
+    const berkredensial = (x) => { const v = new URL(x); return v.username || v.password; };
+    if (berkredensial(url) || berkredensial(imageUrl)) {
+      return fail("Link-nya ada nama pengguna di depannya (sebelum tanda @), beb — itu menyamarkan alamat aslinya, jadi nggak bisa dibikinkan preview. Tempel alamat polosnya ya.");
+    }
+    const origin = originOf(event);
+    if (!origin) {
+      return fail("Servernya nggak tahu alamatnya sendiri, beb, jadi halaman preview nggak bisa dibuat. Matikan saklar preview-nya dulu ya.");
+    }
+    const params = new URLSearchParams({ u: url });
+    if (title) params.set("t", title);
+    if (description) params.set("d", description);
+    params.set("i", imageUrl);
+    previewUrl = `${origin}/p?${params}`;
+    if (previewUrl.length > 2000) {
+      return fail("Alamat preview-nya kepanjangan buat dipendekkan, beb. Pendekkan deskripsinya, atau pakai link tujuan/gambar yang lebih ringkas ya.");
+    }
+  }
+  const shortenTarget = previewUrl || url;
 
   // Alias custom cuma didukung is.gd & spoo.me. Layanan pilihan dicoba
   // duluan; kalau nggak nyambung, sisanya jadi cadangan otomatis.
@@ -206,14 +247,14 @@ exports.handler = async (event) => {
     // kebetulan sama dengan yang lama — tinggal ganti token.
     const maxAttempts = unique ? 3 : 1;
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
-      let targetUrl = url;
+      let targetUrl = shortenTarget;
       let alias = supportsAlias ? customAlias : "";
       if (unique) {
         if (supportsAlias) {
           // Nama sendiri tetap kebaca, cuma dikasih ekor acak pendek.
           alias = customAlias ? `${customAlias.slice(0, 28)}-${randomToken(5)}` : randomToken(8);
         } else {
-          targetUrl = withUniqueParam(url, randomToken(8));
+          targetUrl = withUniqueParam(shortenTarget, randomToken(8));
         }
       }
       const result = await callService(service, targetUrl, alias);
@@ -230,9 +271,10 @@ exports.handler = async (event) => {
             originalUrl: url,
             shortUrl: result.shortUrl,
             service: SERVICE_LABEL[service],
-            title: str(args.title, 160),
-            description: str(args.description, 500),
+            title,
+            description,
             imageUrl,
+            previewUrl,
             createdAt: new Date().toISOString(),
           },
         });
